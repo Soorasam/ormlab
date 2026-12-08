@@ -14,7 +14,7 @@ def test_health():
 def test_index():
     response = client.get("/")
     assert response.status_code == 200
-    assert "ORM Lab" in response.text
+    assert "ORMLab" in response.text
 
 
 def test_simulate_modes():

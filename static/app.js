@@ -161,5 +161,27 @@ const io = new IntersectionObserver((entries) => {
 
 document.querySelectorAll('.reveal').forEach(el => io.observe(el));
 
+
+const runTests = document.getElementById('runTests');
+if (runTests) {
+  runTests.addEventListener('click', async () => {
+    const out = document.getElementById('testOutput');
+    runTests.disabled = true;
+    out.textContent = 'Запускаю pytest...';
+    out.className = 'test-output';
+    try {
+      const res = await fetch('/api/tests', { method: 'POST' });
+      const data = await res.json();
+      out.textContent = data.output || (data.ok ? 'OK' : 'FAILED');
+      out.className = 'test-output ' + (data.ok ? 'ok' : 'fail');
+    } catch (e) {
+      out.textContent = 'API недоступен. Запусти uvicorn.';
+      out.className = 'test-output fail';
+    } finally {
+      runTests.disabled = false;
+    }
+  });
+}
+
 loadBenchmark();
 setTimeout(() => run('n1'), 400);

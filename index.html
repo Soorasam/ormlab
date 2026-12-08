@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ORM Lab — SQLAlchemy, Unit of Work и N+1</title>
+<title>ORMLab — SQLAlchemy, Unit of Work и N+1</title>
 <meta name="description" content="Наглядный прототип ORM-лаборатории: модели, Unit of Work, проблема N+1 и бенчмарк SQLAlchemy.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -14,26 +14,26 @@
 
 <nav class="nav">
   <div class="wrap nav-inner">
-    <a class="logo" href="#top"><span class="logo-mark">O</span>orm<span>lab</span></a>
+    <a class="logo" href="#top"><span class="logo-mark">O</span><span class="logo-word">ORM<span class="accent">Lab</span></span></a>
     <div class="nav-links">
       <a href="#problem">Проблема</a>
-      <a href="#sim">Прототип</a>
+      <a href="#sim">Тест</a>
       <a href="#bench">Бенчмарк</a>
       <a href="#uow">Unit of Work</a>
       <a href="#run">Запуск</a>
     </div>
-    <a class="nav-cta" href="https://github.com/Soorasam/ormlab" target="_blank" rel="noopener">GitHub ↗</a>
+    <a class="nav-cta" href="/docs" target="_blank" rel="noopener">Swagger</a>
   </div>
 </nav>
 
 <header class="wrap hero" id="top">
   <div>
     <div class="eyebrow">SQLAlchemy · Python · N+1</div>
-    <h1>ORM Lab<span class="dot">.</span></h1>
+    <h1>ORMLab<span class="dot">.</span></h1>
     <p>Наглядный прототип ORM-лаборатории: модели, Unit of Work и реальная цена ленивой загрузки. Нажми запуск и посмотри, сколько запросов уходит в базу.</p>
     <div class="hero-actions">
       <a class="btn primary" href="#sim">Запустить симуляцию →</a>
-      <a class="btn ghost" href="https://github.com/Soorasam/ormlab" target="_blank" rel="noopener">Смотреть код</a>
+      <a class="btn ghost" href="#run">Как запустить</a>
     </div>
     <div class="hero-stats">
       <div class="hero-stat"><strong>21</strong><span>SELECT в N+1</span></div>
@@ -88,7 +88,7 @@
   <div class="section-head">
     <div class="section-num">02</div>
     <div>
-      <h2>Прототип</h2>
+      <h2>Динамический тест <span class="live">LIVE</span></h2>
       <p>Переключай стратегию загрузки и смотри, как меняется число запросов и время. Это симуляция результатов benchmark.py.</p>
     </div>
   </div>
@@ -120,6 +120,12 @@
       <div class="side-card">
         <h4>Файлы</h4>
         <p><code>app/models.py</code><br><code>benchmark.py</code><br><code>tests/test_orm.py</code></p>
+      </div>
+      <div class="side-card">
+        <h4>Динамический тест</h4>
+        <p>Прогнать pytest прямо из дашборда.</p>
+        <button class="mode" id="runTests">▶ Прогнать тесты</button>
+        <pre class="test-output" id="testOutput">8 passed</pre>
       </div>
     </div>
   </div>
@@ -246,7 +252,6 @@
     </div>
     <div class="run-note">
       <p><strong>Что увидишь:</strong> таблицу с 21 / 2 / 1 SELECT и временем, затем <code>3 passed</code> в тестах.</p>
-      <p><strong>Где код:</strong> <a href="https://github.com/Soorasam/ormlab" target="_blank" rel="noopener" style="color:var(--mint)">github.com/Soorasam/ormlab</a></p>
       <p><strong>Swagger UI:</strong> <a href="/docs" target="_blank" rel="noopener">http://127.0.0.1:8000/docs</a></p>
       <p><strong>Стек:</strong> Python, SQLAlchemy 2.x, SQLite, pytest.</p>
     </div>
@@ -257,8 +262,8 @@
 
 <footer class="footer">
   <div class="wrap footer-inner">
-    <div>ormlab · Timur Davydov · M-FIIT-26</div>
-    <div><a href="https://github.com/Soorasam/ormlab" target="_blank" rel="noopener">GitHub</a> · SQLAlchemy · 2026</div>
+    <div>ORMLab · Timur Davydov · M-FIIT-26</div>
+    <div>SQLAlchemy · FastAPI · 2026</div>
   </div>
 </footer>
 

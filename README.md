@@ -1,4 +1,4 @@
-# ORM Lab
+# ORMLab
 
 Наглядный прототип ORM-лаборатории: SQLAlchemy, Unit of Work, проблема N+1 и сравнение стратегий загрузки связей.
 
@@ -33,6 +33,7 @@ Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 | POST | `/api/simulate` | Симуляция одного режима: `{"mode":"n1"}` |
 | GET | `/api/benchmark` | Замеры трёх стратегий |
 | GET | `/api/authors` | Пример авторов и книг из ORM |
+| POST | `/api/tests` | Прогнать pytest (только localhost) |
 
 `mode` может быть `n1`, `selectin` или `joined`.
 
@@ -56,5 +57,4 @@ python -m pytest -q
 
 ## Ссылки
 
-- Репозиторий: https://github.com/Soorasam/ormlab
 - Домен: https://ormlab.site (после настройки хостинга)
