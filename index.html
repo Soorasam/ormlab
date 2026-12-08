@@ -89,11 +89,16 @@
     <div class="section-num">02</div>
     <div>
       <h2>Динамический тест <span class="live">LIVE</span></h2>
-      <p>Переключай стратегию загрузки и смотри, как меняется число запросов и время. Это симуляция результатов benchmark.py.</p>
+      <p>Меняй число авторов и книг, переключай стратегию загрузки и смотри, как меняется число запросов и время. Это симуляция результатов benchmark.py.</p>
     </div>
   </div>
   <div class="sim">
     <div class="sim-main">
+      <div class="sim-form">
+        <label>Авторов <input id="authorsInput" type="number" min="1" max="200" value="20"></label>
+        <label>Книг на автора <input id="booksInput" type="number" min="1" max="20" value="5"></label>
+        <button class="mode" id="applyInputs">Применить</button>
+      </div>
       <div class="sim-controls">
         <button class="mode active" data-mode="n1">N+1</button>
         <button class="mode" data-mode="selectin">selectinload</button>
@@ -103,7 +108,7 @@
       <div class="sim-stats">
         <div class="sim-stat"><strong class="q" id="queryCount">0</strong><span>SELECT</span></div>
         <div class="sim-stat"><strong class="t" id="timeValue">—</strong><span>среднее, мс</span></div>
-        <div class="sim-stat"><strong id="authorCount">20</strong><span>авторов</span></div>
+        <div class="sim-stat"><strong id="authorCount">20 × 5</strong><span>авторов × книг</span></div>
       </div>
       <div class="query-grid" id="queryGrid"></div>
       <div class="query-log" id="queryLog"></div>
@@ -125,7 +130,7 @@
         <h4>Динамический тест</h4>
         <p>Прогнать pytest прямо из дашборда.</p>
         <button class="mode" id="runTests">▶ Прогнать тесты</button>
-        <pre class="test-output" id="testOutput">8 passed</pre>
+        <pre class="test-output" id="testOutput">10 passed</pre>
       </div>
     </div>
   </div>

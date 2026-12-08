@@ -27,9 +27,11 @@ AUTHORS = 20
 BOOKS_PER_AUTHOR = 5
 BENCH_REPEATS = 5
 SIM_REPEATS = 3
+MAX_AUTHORS = 200
+MAX_BOOKS = 20
 
 
-def _prepare(authors: int = AUTHORS, books_per_author: int = BOOKS_PER_AUTHOR):
+def _prepare(authors: int, books_per_author: int):
     engine = create_engine("sqlite:///:memory:")
     Base.metadata.create_all(engine)
     session = Session(engine)
@@ -41,14 +43,14 @@ def _normalize(sql: str) -> str:
     return " ".join(str(sql).split())
 
 
-def _measure(mode: Mode, repeats: int):
+def _measure(mode: Mode, repeats: int, authors: int, books_per_author: int):
     label, fn = MODES[mode]
     best = float("inf")
     readings = []
     last_queries: list[str] = []
 
     for _ in range(repeats):
-        engine, session = _prepare()
+        engine, session = _prepare(authors, books_per_author)
         statements: list[str] = []
 
         @event.listens_for(engine, "before_cursor_execute")
@@ -68,8 +70,9 @@ def _measure(mode: Mode, repeats: int):
     return {
         "mode": mode,
         "label": label,
-        "authors": AUTHORS,
-        "books_per_author": BOOKS_PER_AUTHOR,
+        "authors": authors,
+        "books_per_author": books_per_author,
+        "total_books": authors * books_per_author,
         "select_count": len(last_queries),
         "time_ms": round(average, 3),
         "best_ms": round(best, 3),
@@ -77,23 +80,36 @@ def _measure(mode: Mode, repeats: int):
     }
 
 
-def run_mode(mode: Mode = "n1") -> dict:
+def run_mode(
+    mode: Mode = "n1",
+    authors: int = AUTHORS,
+    books_per_author: int = BOOKS_PER_AUTHOR,
+) -> dict:
     if mode not in MODES:
         raise ValueError(f"Unknown mode: {mode}")
-    return _measure(mode, SIM_REPEATS)
+    authors = max(1, min(int(authors), MAX_AUTHORS))
+    books_per_author = max(1, min(int(books_per_author), MAX_BOOKS))
+    return _measure(mode, SIM_REPEATS, authors, books_per_author)
 
 
-_bench_cache: dict = {"at": 0.0, "data": None}
+_bench_cache: dict = {}
 
 
-def benchmark() -> dict:
+def benchmark(
+    authors: int = AUTHORS,
+    books_per_author: int = BOOKS_PER_AUTHOR,
+) -> dict:
+    authors = max(1, min(int(authors), MAX_AUTHORS))
+    books_per_author = max(1, min(int(books_per_author), MAX_BOOKS))
+    key = (authors, books_per_author)
     now = time.time()
-    if _bench_cache["data"] is not None and now - _bench_cache["at"] < 60:
-        return _bench_cache["data"]
+    cached = _bench_cache.get(key)
+    if cached is not None and now - cached["at"] < 60:
+        return cached["data"]
 
     rows = []
     for mode in ("n1", "selectin", "joined"):
-        data = _measure(mode, BENCH_REPEATS)
+        data = _measure(mode, BENCH_REPEATS, authors, books_per_author)
         rows.append({
             "mode": mode,
             "label": data["label"],
@@ -103,11 +119,12 @@ def benchmark() -> dict:
         })
 
     result = {
-        "method": f"{AUTHORS} авторов × {BOOKS_PER_AUTHOR} книг · SQLite in-memory · {BENCH_REPEATS} повторов",
+        "method": f"{authors} авторов × {books_per_author} книг · SQLite in-memory · {BENCH_REPEATS} повторов",
+        "authors": authors,
+        "books_per_author": books_per_author,
         "rows": rows,
     }
-    _bench_cache["at"] = now
-    _bench_cache["data"] = result
+    _bench_cache[key] = {"at": now, "data": result}
     return result
 
 

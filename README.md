@@ -30,8 +30,9 @@ Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 | Метод | Путь | Что делает |
 |---|---|---|
 | GET | `/api/health` | Проверка сервера |
-| POST | `/api/simulate` | Симуляция одного режима: `{"mode":"n1"}` |
-| GET | `/api/benchmark` | Замеры трёх стратегий |
+| POST | `/api/simulate` | Симуляция режима: `{"mode":"n1","authors":20,"books_per_author":5}` |
+| GET | `/api/benchmark` | Замеры трёх стратегий: `?authors=20&books_per_author=5` |
+| POST | `/api/compare` | Сравнить все три режима для N авторов |
 | GET | `/api/authors` | Пример авторов и книг из ORM |
 | POST | `/api/tests` | Прогнать pytest (только localhost) |
 
@@ -43,7 +44,7 @@ Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 python -m pytest -q
 ```
 
-Ожидаемо: `8 passed` (3 старых теста ORM + 5 API-теста).
+Ожидаемо: `10 passed` (3 старых теста ORM + 5 API-теста).
 
 ## Структура
 

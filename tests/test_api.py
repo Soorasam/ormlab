@@ -28,6 +28,27 @@ def test_simulate_modes():
         assert len(data["queries"]) == count
 
 
+def test_simulate_scales_with_authors():
+    response = client.post(
+        "/api/simulate",
+        json={"mode": "n1", "authors": 5, "books_per_author": 2},
+    )
+    assert response.status_code == 200
+    data = response.json()
+    assert data["select_count"] == 6
+    assert data["total_books"] == 10
+
+
+def test_compare():
+    response = client.post(
+        "/api/compare",
+        json={"authors": 5, "books_per_author": 2},
+    )
+    assert response.status_code == 200
+    rows = {row["mode"]: row["select_count"] for row in response.json()["rows"]}
+    assert rows == {"n1": 6, "selectin": 2, "joined": 1}
+
+
 def test_benchmark():
     response = client.get("/api/benchmark")
     assert response.status_code == 200

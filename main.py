@@ -5,10 +5,10 @@ import sys
 from pathlib import Path
 from typing import Literal
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from service import benchmark, run_mode, sample_authors
 
@@ -17,7 +17,7 @@ STATIC = ROOT / "static"
 
 app = FastAPI(
     title="ORMLab API",
-    version="1.0.0",
+    version="1.1.0",
     description="Демо SQLAlchemy: Unit of Work, N+1 и стратегии загрузки связей.",
 )
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
@@ -25,6 +25,13 @@ app.mount("/static", StaticFiles(directory=STATIC), name="static")
 
 class SimulateRequest(BaseModel):
     mode: Literal["n1", "selectin", "joined"] = "n1"
+    authors: int = Field(20, ge=1, le=200)
+    books_per_author: int = Field(5, ge=1, le=20)
+
+
+class CompareRequest(BaseModel):
+    authors: int = Field(20, ge=1, le=200)
+    books_per_author: int = Field(5, ge=1, le=20)
 
 
 @app.get("/", include_in_schema=False)
@@ -40,14 +47,39 @@ def health():
 @app.post("/api/simulate")
 def simulate(payload: SimulateRequest):
     try:
-        return run_mode(payload.mode)
+        return run_mode(payload.mode, payload.authors, payload.books_per_author)
     except Exception as exc:
         raise HTTPException(status_code=500, detail=str(exc)) from exc
 
 
 @app.get("/api/benchmark")
-def bench():
-    return benchmark()
+def bench(
+    authors: int = Query(20, ge=1, le=200),
+    books_per_author: int = Query(5, ge=1, le=20),
+):
+    return benchmark(authors, books_per_author)
+
+
+@app.post("/api/compare")
+def compare(payload: CompareRequest):
+    rows = []
+    for mode in ("n1", "selectin", "joined"):
+        data = run_mode(mode, payload.authors, payload.books_per_author)
+        rows.append({
+            "mode": data["mode"],
+            "label": data["label"],
+            "select_count": data["select_count"],
+            "time_ms": data["time_ms"],
+            "best_ms": data["best_ms"],
+            "authors": data["authors"],
+            "books_per_author": data["books_per_author"],
+            "total_books": data["total_books"],
+        })
+    return {
+        "authors": payload.authors,
+        "books_per_author": payload.books_per_author,
+        "rows": rows,
+    }
 
 
 @app.post("/api/tests")

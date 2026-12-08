@@ -216,3 +216,19 @@ h1 .dot{color:var(--coral)}
 }
 .test-output.ok{color:var(--mint2);border-color:rgba(93,202,165,.35)}
 .test-output.fail{color:#ffb5a7;border-color:rgba(240,90,60,.35)}
+
+
+.sim-form{
+  display:flex;flex-wrap:wrap;gap:12px;align-items:end;
+  margin-bottom:16px;padding-bottom:16px;border-bottom:1px solid var(--line);
+}
+.sim-form label{
+  display:flex;flex-direction:column;gap:4px;
+  font-size:9px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);
+}
+.sim-form input{
+  width:88px;padding:8px 10px;border:1px solid var(--line);border-radius:6px;
+  background:rgba(255,255,255,.04);color:var(--text);
+  font-family:var(--mono);font-size:12px;
+}
+.sim-form input:focus{outline:none;border-color:rgba(93,202,165,.5)}

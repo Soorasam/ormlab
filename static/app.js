@@ -41,11 +41,13 @@ function addLog(text, cls) {
 }
 
 async function fetchSimulation(mode) {
+  const authors = Number(document.getElementById('authorsInput').value) || 20;
+  const books = Number(document.getElementById('booksInput').value) || 5;
   try {
     const res = await fetch('/api/simulate', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ mode })
+      body: JSON.stringify({ mode, authors, books_per_author: books })
     });
     if (!res.ok) throw new Error('api');
     const data = await res.json();
@@ -54,10 +56,12 @@ async function fetchSimulation(mode) {
       time: Number(data.time_ms).toFixed(3),
       hint: fallback[mode].hint,
       queries: data.queries,
+      authors: data.authors,
+      books_per_author: data.books_per_author,
       source: 'api'
     };
   } catch (e) {
-    return { ...fallback[mode], source: 'fallback' };
+    return { ...fallback[mode], authors: 20, books_per_author: 5, source: 'fallback' };
   }
 }
 
@@ -76,14 +80,18 @@ async function run(mode) {
 
   const data = await fetchSimulation(mode);
   document.getElementById('modeHint').textContent = data.hint;
+  document.getElementById('authorCount').textContent = data.authors + ' × ' + data.books_per_author;
 
   const chips = [];
   if (mode === 'n1') {
     chips.push({ text: 'SELECT authors', cls: 'big' });
-    for (let i = 1; i < data.count; i++) chips.push({ text: 'books ' + i, cls: 'small' });
+    const total = Math.max(0, data.count - 1);
+    const shown = Math.min(total, 30);
+    for (let i = 1; i <= shown; i++) chips.push({ text: 'books ' + i, cls: 'small' });
+    if (total > shown) chips.push({ text: '+' + (total - shown), cls: 'small' });
   } else if (mode === 'selectin') {
     chips.push({ text: 'SELECT authors', cls: 'big' });
-    chips.push({ text: 'SELECT books IN (' + (data.count - 1) + ')', cls: 'medium' });
+    chips.push({ text: 'SELECT books IN (' + data.authors + ' авторов)', cls: 'medium' });
   } else {
     chips.push({ text: 'SELECT authors JOIN books', cls: 'wide' });
   }
@@ -94,7 +102,8 @@ async function run(mode) {
       el.className = 'chip ' + chip.cls;
       el.textContent = chip.text;
       grid.appendChild(el);
-      document.getElementById('queryCount').textContent = String(i + 1);
+      const isLast = i === chips.length - 1;
+      document.getElementById('queryCount').textContent = isLast ? String(data.count) : String(Math.min(i + 1, data.count));
       const sql = data.queries && data.queries[i] ? data.queries[i] : 'SELECT ...';
       addLog(sql.length > 120 ? sql.slice(0, 117) + '...' : sql);
       if (i === chips.length - 1) {
@@ -105,9 +114,11 @@ async function run(mode) {
   });
 }
 
-async function loadBenchmark() {
+async function loadBenchmark(authors, books) {
+  const a = authors || Number(document.getElementById('authorsInput').value) || 20;
+  const b = books || Number(document.getElementById('booksInput').value) || 5;
   try {
-    const res = await fetch('/api/benchmark');
+    const res = await fetch('/api/benchmark?authors=' + a + '&books_per_author=' + b);
     if (!res.ok) return;
     const data = await res.json();
     const rows = document.querySelectorAll('.bench-row');
@@ -136,6 +147,15 @@ document.querySelectorAll('.mode[data-mode]').forEach(btn => {
   btn.addEventListener('click', () => run(btn.dataset.mode));
 });
 document.getElementById('rerun').addEventListener('click', () => run(current));
+const applyInputs = document.getElementById('applyInputs');
+if (applyInputs) {
+  applyInputs.addEventListener('click', () => {
+    const a = Number(document.getElementById('authorsInput').value) || 20;
+    const b = Number(document.getElementById('booksInput').value) || 5;
+    run(current);
+    loadBenchmark(a, b);
+  });
+}
 
 document.querySelectorAll('.copy').forEach(btn => {
   btn.addEventListener('click', async () => {
