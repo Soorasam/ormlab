@@ -1,26 +1,60 @@
-# Тема 9. ORM в Python: SQLAlchemy и объектно-реляционное отображение
+# ORM Lab
 
-**Докладчик:** Давыдов Тимур Сергеевич, группа М-ФИИТ-26  
-**Роль по курсу:** докладчик (оппонент — Кычкин, защитник — Гриц)
+Наглядный прототип ORM-лаборатории: SQLAlchemy, Unit of Work, проблема N+1 и сравнение стратегий загрузки связей.
 
-## Содержание проекта
-
-- `app/models.py` — модели `Author`/`Book`, связи, Unit of Work (`fill`), запросы `n_plus_one`, `with_selectinload`, `with_joinedload`, агрегат `count_books`.
-- `benchmark.py` — эксперимент: 20 авторов, 100 книг, SQLite in-memory; сравнение числа SELECT-запросов и времени.
-- `tests/test_orm.py` — тесты Unit of Work, сравнения N+1 vs eager loading, агрегата в БД.
-- `Теория_ORM_Давыдов.docx`, `Презентация_ORM_Давыдов.pptx` — материалы для выступления.
+Веб-часть: FastAPI + статический дашборд. Сам ORM-эксперимент выполняется на SQLite in-memory, внешняя БД не нужна.
 
 ## Запуск
 
-```bash
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
-python benchmark.py
+uvicorn main:app --reload
+```
+
+Открой:
+
+- дашборд: http://127.0.0.1:8000/
+- Swagger UI: http://127.0.0.1:8000/docs
+
+Если PowerShell не даёт активировать окружение:
+
+```powershell
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+.\.venv\Scripts\Activate.ps1
+```
+
+## API
+
+| Метод | Путь | Что делает |
+|---|---|---|
+| GET | `/api/health` | Проверка сервера |
+| POST | `/api/simulate` | Симуляция одного режима: `{"mode":"n1"}` |
+| GET | `/api/benchmark` | Замеры трёх стратегий |
+| GET | `/api/authors` | Пример авторов и книг из ORM |
+
+`mode` может быть `n1`, `selectin` или `joined`.
+
+## Тесты
+
+```powershell
 python -m pytest -q
 ```
 
-## Ключевые выводы
+Ожидаемо: `8 passed` (3 старых теста ORM + 5 API-теста).
 
-- N+1: 1 запрос на авторов + N запросов на книги — плохо масштабируется.
-- `selectinload`: 2 запроса (авторы + книги через `IN`) — обычно лучший выбор для one-to-many.
-- `joinedload`: 1 JOIN-запрос, но дублирует строки родителя; полезен в других профилях нагрузки.
-- Unit of Work в SQLAlchemy: изменения накапливаются в `Session` и фиксируются одной транзакцией `commit()`.
+## Структура
+
+- `app/models.py` — модели `Author`/`Book`, Unit of Work, N+1, eager loading.
+- `service.py` — замеры и подготовка данных для API.
+- `main.py` — FastAPI-приложение и статика.
+- `static/` — CSS и JS дашборда.
+- `index.html` — страница дашборда.
+- `benchmark.py` — консольный бенчмарк.
+- `tests/` — тесты ORM и API.
+
+## Ссылки
+
+- Репозиторий: https://github.com/Soorasam/ormlab
+- Домен: https://ormlab.site (после настройки хостинга)

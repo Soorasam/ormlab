@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ORM Lab — SQLAlchemy, Unit of Work и N+1</title>
+<meta name="description" content="Наглядный прототип ORM-лаборатории: модели, Unit of Work, проблема N+1 и бенчмарк SQLAlchemy.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="static/style.css">
+</head>
+<body>
+
+<nav class="nav">
+  <div class="wrap nav-inner">
+    <a class="logo" href="#top"><span class="logo-mark">O</span>orm<span>lab</span></a>
+    <div class="nav-links">
+      <a href="#problem">Проблема</a>
+      <a href="#sim">Прототип</a>
+      <a href="#bench">Бенчмарк</a>
+      <a href="#uow">Unit of Work</a>
+      <a href="#run">Запуск</a>
+    </div>
+    <a class="nav-cta" href="https://github.com/Soorasam/ormlab" target="_blank" rel="noopener">GitHub ↗</a>
+  </div>
+</nav>
+
+<header class="wrap hero" id="top">
+  <div>
+    <div class="eyebrow">SQLAlchemy · Python · N+1</div>
+    <h1>ORM Lab<span class="dot">.</span></h1>
+    <p>Наглядный прототип ORM-лаборатории: модели, Unit of Work и реальная цена ленивой загрузки. Нажми запуск и посмотри, сколько запросов уходит в базу.</p>
+    <div class="hero-actions">
+      <a class="btn primary" href="#sim">Запустить симуляцию →</a>
+      <a class="btn ghost" href="https://github.com/Soorasam/ormlab" target="_blank" rel="noopener">Смотреть код</a>
+    </div>
+    <div class="hero-stats">
+      <div class="hero-stat"><strong>21</strong><span>SELECT в N+1</span></div>
+      <div class="hero-stat"><strong>2</strong><span>SELECT в selectinload</span></div>
+      <div class="hero-stat"><strong>1</strong><span>JOIN в joinedload</span></div>
+    </div>
+  </div>
+  <div class="terminal">
+    <div class="term-bar"><i></i><i></i><i></i><em>benchmark.py</em></div>
+    <pre><code><span class="c"># 20 авторов × 5 книг</span>
+<span class="k">for</span> author <span class="k">in</span> session.scalars(select(Author)):
+    <span class="f">len</span>(author.books)  <span class="c"># +1 SELECT</span>
+
+<span class="c"># 20 авторов → 21 запрос</span>
+<span class="out">21 SELECT · 5.153 ms</span> <span class="cursor"></span></code></pre>
+  </div>
+</header>
+
+<main class="wrap">
+
+<section class="section reveal" id="problem">
+  <div class="section-head">
+    <div class="section-num">01</div>
+    <div>
+      <h2>Проблема N+1</h2>
+      <p>Один запрос на авторов, а потом ещё по одному на книги каждого автора. Код выглядит безобидно, но количество запросов растёт линейно.</p>
+    </div>
+  </div>
+  <div class="problem-grid">
+    <div class="problem-card">
+      <div class="big-num">01 / authors</div>
+      <h3>Один запрос</h3>
+      <div class="accent-line"></div>
+      <p>Сначала SQLAlchemy загружает список авторов.</p>
+      <div class="problem-visual">
+        <div class="qchip authors">SELECT * FROM authors</div>
+      </div>
+    </div>
+    <div class="problem-card">
+      <div class="big-num">02 / books</div>
+      <h3>N запросов</h3>
+      <div class="accent-line"></div>
+      <p>При обращении к <code>author.books</code> для каждого автора выполняется отдельный SELECT.</p>
+      <div class="problem-visual">
+        <div class="qchip">books 1</div><div class="qchip">books 2</div><div class="qchip">books 3</div><div class="qchip">books 4</div><div class="qchip">books 5</div><div class="qchip">…</div><div class="qchip">books 20</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section reveal" id="sim">
+  <div class="section-head">
+    <div class="section-num">02</div>
+    <div>
+      <h2>Прототип</h2>
+      <p>Переключай стратегию загрузки и смотри, как меняется число запросов и время. Это симуляция результатов benchmark.py.</p>
+    </div>
+  </div>
+  <div class="sim">
+    <div class="sim-main">
+      <div class="sim-controls">
+        <button class="mode active" data-mode="n1">N+1</button>
+        <button class="mode" data-mode="selectin">selectinload</button>
+        <button class="mode" data-mode="joined">joinedload</button>
+        <button class="mode" id="rerun">↻ Перезапустить</button>
+      </div>
+      <div class="sim-stats">
+        <div class="sim-stat"><strong class="q" id="queryCount">0</strong><span>SELECT</span></div>
+        <div class="sim-stat"><strong class="t" id="timeValue">—</strong><span>среднее, мс</span></div>
+        <div class="sim-stat"><strong id="authorCount">20</strong><span>авторов</span></div>
+      </div>
+      <div class="query-grid" id="queryGrid"></div>
+      <div class="query-log" id="queryLog"></div>
+    </div>
+    <div class="sim-side">
+      <div class="side-card">
+        <h4>Что происходит</h4>
+        <p id="modeHint">lazy load: один запрос на авторов и по одному на книги каждого автора.</p>
+      </div>
+      <div class="side-card">
+        <h4>Как исправить</h4>
+        <p><code>selectinload</code> — 2 запроса. <code>joinedload</code> — 1 JOIN, но с дублями строк родителя.</p>
+      </div>
+      <div class="side-card">
+        <h4>Файлы</h4>
+        <p><code>app/models.py</code><br><code>benchmark.py</code><br><code>tests/test_orm.py</code></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section reveal" id="bench">
+  <div class="section-head">
+    <div class="section-num">03</div>
+    <div>
+      <h2>Бенчмарк</h2>
+      <p>20 авторов × 5 книг, SQLite in-memory, 7 повторов. Считаем только SELECT-ы на чтение.</p>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="bench">
+      <div class="bench-row">
+        <div class="bench-label">N+1<small>21 SELECT</small></div>
+        <div class="bench-track"><div class="bench-fill n1" data-width="100"></div></div>
+        <div class="bench-value">5.153 ms</div>
+      </div>
+      <div class="bench-row">
+        <div class="bench-label">selectinload<small>2 SELECT</small></div>
+        <div class="bench-track"><div class="bench-fill selectin" data-width="47"></div></div>
+        <div class="bench-value">2.436 ms</div>
+      </div>
+      <div class="bench-row">
+        <div class="bench-label">joinedload<small>1 SELECT</small></div>
+        <div class="bench-track"><div class="bench-fill joined" data-width="51"></div></div>
+        <div class="bench-value">2.611 ms</div>
+      </div>
+    </div>
+    <div class="bench-note">Абсолютные миллисекунды зависят от машины. Главное — асимптотика: N+1 растёт линейно, eager loading держит число запросов почти постоянным.</div>
+  </div>
+</section>
+
+<section class="section reveal" id="uow">
+  <div class="section-head">
+    <div class="section-num">04</div>
+    <div>
+      <h2>Unit of Work</h2>
+      <p>Session накапливает изменения и фиксирует их одной транзакцией. Либо всё, либо ничего.</p>
+    </div>
+  </div>
+  <div class="uow">
+    <div class="uow-card">
+      <div class="tag">01 · граф объектов</div>
+      <h4>Author + Book[]</h4>
+      <p>Создаём автора и вложенные книги. Session отслеживает новые объекты.</p>
+      <div class="uow-chips"><span>Author</span><span>Book 1</span><span>Book 2</span><span>Book 3</span><span>+ N</span></div>
+    </div>
+    <div class="uow-arrow">→</div>
+    <div class="uow-card">
+      <div class="tag">02 · session</div>
+      <h4>Unit of Work</h4>
+      <p>identity map, tracking new/dirty/deleted, <code>add()</code> → <code>flush()</code>.</p>
+      <div class="uow-chips"><span>identity map</span><span>tracking</span><span>flush</span></div>
+    </div>
+    <div class="uow-arrow">→</div>
+    <div class="uow-card">
+      <div class="tag">03 · транзакция</div>
+      <h4>commit()</h4>
+      <p>Одна транзакция на весь граф. При ошибке — rollback.</p>
+      <div class="uow-chips"><span>SQLite</span><span>PostgreSQL</span><span>commit</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="section reveal" id="code">
+  <div class="section-head">
+    <div class="section-num">05</div>
+    <div>
+      <h2>Код</h2>
+      <p>Минимум магии: модели, связи и три стратегии загрузки. Полный код — в репозитории.</p>
+    </div>
+  </div>
+  <div class="code-grid">
+    <div class="code-card">
+      <div class="code-head"><span>app/models.py</span><span>Python</span></div>
+      <pre><code><span class="k">class</span> <span class="f">Author</span>(Base):
+    __tablename__ = <span class="s">"authors"</span>
+    id: Mapped[<span class="k">int</span>] = mapped_column(primary_key=<span class="k">True</span>)
+    name: Mapped[<span class="k">str</span>]
+    books: Mapped[<span class="k">list</span>[Book]] = relationship(back_populates=<span class="s">"author"</span>)
+
+<span class="k">class</span> <span class="f">Book</span>(Base):
+    __tablename__ = <span class="s">"books"</span>
+    id: Mapped[<span class="k">int</span>] = mapped_column(primary_key=<span class="k">True</span>)
+    title: Mapped[<span class="k">str</span>]
+    author_id: Mapped[<span class="k">int</span>] = mapped_column(ForeignKey(<span class="s">"authors.id"</span>))</code></pre>
+    </div>
+    <div class="code-card">
+      <div class="code-head"><span>app/models.py · загрузка</span><span>Python</span></div>
+      <pre><code><span class="c"># 2 запроса: авторы + книги</span>
+<span class="k">def</span> <span class="f">with_selectinload</span>(session):
+    authors = session.scalars(
+        select(Author).options(selectinload(Author.books))
+    ).all()
+    <span class="k">return</span> [(a.name, <span class="f">len</span>(a.books)) <span class="k">for</span> a <span class="k">in</span> authors]
+
+<span class="c"># 1 JOIN, но строки родителя дублируются</span>
+<span class="k">def</span> <span class="f">with_joinedload</span>(session):
+    authors = session.scalars(
+        select(Author).options(joinedload(Author.books))
+    ).unique().all()</code></pre>
+    </div>
+  </div>
+</section>
+
+<section class="section reveal" id="run">
+  <div class="section-head">
+    <div class="section-num">06</div>
+    <div>
+      <h2>Запуск</h2>
+      <p>Проект консольный: SQLite in-memory, без сервера и внешней БД. Python 3.11+.</p>
+    </div>
+  </div>
+  <div class="run">
+    <div class="run-card">
+      <div class="run-row"><code>python -m venv .venv</code><button class="copy" data-copy="python -m venv .venv">copy</button></div>
+      <div class="run-row"><code>.\.venv\Scripts\Activate.ps1</code><button class="copy" data-copy=".\.venv\Scripts\Activate.ps1">copy</button></div>
+      <div class="run-row"><code>pip install -r requirements.txt</code><button class="copy" data-copy="pip install -r requirements.txt">copy</button></div>
+      <div class="run-row"><code>python benchmark.py</code><button class="copy" data-copy="python benchmark.py">copy</button></div>
+      <div class="run-row"><code>python -m pytest -q</code><button class="copy" data-copy="python -m pytest -q">copy</button></div>
+    </div>
+    <div class="run-note">
+      <p><strong>Что увидишь:</strong> таблицу с 21 / 2 / 1 SELECT и временем, затем <code>3 passed</code> в тестах.</p>
+      <p><strong>Где код:</strong> <a href="https://github.com/Soorasam/ormlab" target="_blank" rel="noopener" style="color:var(--mint)">github.com/Soorasam/ormlab</a></p>
+      <p><strong>Swagger UI:</strong> <a href="/docs" target="_blank" rel="noopener">http://127.0.0.1:8000/docs</a></p>
+      <p><strong>Стек:</strong> Python, SQLAlchemy 2.x, SQLite, pytest.</p>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="footer">
+  <div class="wrap footer-inner">
+    <div>ormlab · Timur Davydov · M-FIIT-26</div>
+    <div><a href="https://github.com/Soorasam/ormlab" target="_blank" rel="noopener">GitHub</a> · SQLAlchemy · 2026</div>
+  </div>
+</footer>
+
+<script defer src="static/app.js"></script>
+</body>
+</html>
